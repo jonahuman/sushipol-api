@@ -1,0 +1,22 @@
+# Variables de entorno
+*.env
+.env
+.env.*
+!.env.example
+
+# Dependencias
+/node_modules
+
+# Build
+/dist
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor / OS
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json

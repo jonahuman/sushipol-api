@@ -1,0 +1,125 @@
+// Esquema Prisma — Sushipol API
+// Motor: MySQL (gestionado con phpMyAdmin / XAMPP / MariaDB)
+// Cubre todos los datos que consume el frontend (sushipol-website/code/api.js)
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// Datos del negocio (1 registro). GET /business
+model Business {
+  id             Int    @id @default(autoincrement())
+  name           String
+  phone          String
+  location       String
+  address        String
+  email          String
+  lat            Float
+  lng            Float
+  paymentMethods Json
+}
+
+/// Métricas públicas de confianza (1 registro). GET /stats
+model Stats {
+  id              Int   @id @default(autoincrement())
+  rating          Float
+  ordersThisMonth Int
+  repeatRate      Int
+}
+
+/// Categorías del menú. Parte de GET /menu. id = slug ("rolls", "tempura"...)
+model MenuCategory {
+  id        String     @id
+  label     String
+  sortOrder Int
+  items     MenuItem[]
+}
+
+/// Ítems del menú. Parte de GET /menu
+model MenuItem {
+  id         Int          @id @default(autoincrement())
+  category   MenuCategory @relation(fields: [categoryId], references: [id])
+  categoryId String
+  name       String
+  sub        String
+  price      String
+  tag        String?
+  tone       String
+  code       String
+  pieces     String
+  image      String?      @db.VarChar(500)
+  sortOrder  Int
+  available  Boolean      @default(true)
+}
+
+/// Combos / promociones. GET /promos
+model Promo {
+  id        Int     @id @default(autoincrement())
+  code      String
+  tone      String
+  name      String
+  label     String
+  sub       String
+  oldPrice  String // se expone como "old"
+  price     String
+  tag       String
+  tagColor  String // se expone como "tagColor"
+  servings  String
+  sortOrder Int
+  active    Boolean @default(true)
+}
+
+/// Bonificación por monto (1 registro activo). GET /promos/bonus
+model PromoBonus {
+  id        Int     @id @default(autoincrement())
+  threshold Int
+  text      String
+  sub       String
+  active    Boolean @default(true)
+}
+
+/// Reseñas de clientes. GET /reviews
+model Review {
+  id        Int      @id @default(autoincrement())
+  name      String
+  dist      String
+  stars     Float
+  timeLabel String // se expone como "time"
+  text      String   @db.Text
+  sortOrder Int
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+/// Zonas de reparto. GET /delivery/zones
+model DeliveryZone {
+  id        Int     @id @default(autoincrement())
+  place     String
+  eta       String
+  fee       String
+  lat       Float
+  lng       Float
+  isHome    Boolean @default(false)
+  sortOrder Int
+  active    Boolean @default(true)
+}
+
+/// Metadatos de reparto (1 registro). GET /delivery/meta
+model DeliveryMeta {
+  id          Int    @id @default(autoincrement())
+  radiusKm    Float
+  contactCopy String @db.Text
+}
+
+/// Horario semanal. 0=Dom ... 6=Sáb. Hora decimal: 00:30=0.5, 23:45=23.75
+model Schedule {
+  dayOfWeek Int     @id
+  openHour  Float?
+  closeHour Float?
+  isClosed  Boolean @default(false)
+}

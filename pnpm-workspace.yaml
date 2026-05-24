@@ -1,0 +1,9 @@
+# Aprobación explícita de build scripts (pnpm 10+).
+# pnpm bloquea por defecto los postinstall de cualquier paquete como medida
+# anti–supply-chain. Aquí se aprueban SOLO los paquetes oficiales cuyos scripts
+# necesitamos (Prisma descarga engines, NestJS no hace nada peligroso).
+allowBuilds:
+  "@nestjs/core": true
+  "@prisma/client": true
+  "@prisma/engines": true
+  prisma: true
