@@ -3,15 +3,11 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsBoolean,
   IsIn,
-  IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Length,
-  Max,
-  MaxLength,
-  Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -25,31 +21,17 @@ export class ChatMessageDto {
   text: string;
 }
 
-/** Estado abierto/cerrado calculado por el frontend. */
-export class ChatStatusDto {
-  @IsOptional()
-  @IsBoolean()
+/**
+ * Tipo (no clase de validación) que usa ChatService para leer el status.
+ * El frontend manda más campos (today, etaMin, reason, dayName, dayIdx) que
+ * son útiles para su UI pero no para la IA. No los validamos campo por campo:
+ * solo exigimos que `status` sea un objeto y leemos lo que nos interesa.
+ */
+export interface ChatStatusDto {
   open?: boolean;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(8)
   closesAt?: string;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(10080) // 7 días en minutos — sanity bound
   minsToClose?: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(40)
   nextDay?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(8)
   nextHour?: string;
 }
 
@@ -61,8 +43,11 @@ export class ChatRequestDto {
   @Type(() => ChatMessageDto)
   messages: ChatMessageDto[];
 
+  /**
+   * Aceptamos cualquier objeto. ChatService solo lee open/closesAt/minsToClose/
+   * nextDay/nextHour; los campos extra que llegan desde el frontend se ignoran.
+   */
   @IsOptional()
-  @ValidateNested()
-  @Type(() => ChatStatusDto)
-  status?: ChatStatusDto;
+  @IsObject()
+  status?: ChatStatusDto & Record<string, unknown>;
 }

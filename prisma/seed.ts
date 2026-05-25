@@ -50,12 +50,6 @@ async function main() {
     {
       id: 'rolls', label: 'Rolls',
       items: [
-        { name: 'Acevichado', sub: 'Salmón, palta, ciboulette, salsa de la casa', price: '$6.490', tag: '★', tone: 'crimson', code: 'R·01', pieces: '10 piezas' },
-        { name: 'Furay Sake', sub: 'Salmón apanado, queso crema, palta', price: '$5.990', tone: 'ember', code: 'R·02', pieces: '10 piezas' },
-        { name: 'Panko Mix', sub: 'Kanikama, palta, panko crocante', price: '$5.490', tone: 'gold', code: 'R·03', pieces: '10 piezas' },
-        { name: 'California Premium', sub: 'Salmón, palta, queso, ciboulette', price: '$5.890', tone: 'crimson', code: 'R·04', pieces: '10 piezas' },
-        { name: 'Tori Crunch', sub: 'Pollo crispy, palta, cebollín', price: '$4.990', tone: 'gold', code: 'R·05', pieces: '10 piezas' },
-        { name: 'Veggie Garden', sub: 'Palta, pepino, zanahoria, sésamo', price: '$4.490', tag: 'veg', tone: 'nori', code: 'R·06', pieces: '10 piezas' },
         {
           name: 'Ceviche Rolls mixto exquisito',
           sub: 'Mix de ceviche envuelto en roll — sabor fresco y cítrico',
@@ -66,30 +60,6 @@ async function main() {
           pieces: '10 piezas',
           image: 'https://res.cloudinary.com/dpvyteifu/image/upload/v1779559003/f539bcc5-ccd9-4162-8085-ff80bef5f752_j8leim.jpg',
         },
-      ],
-    },
-    {
-      id: 'tempura', label: 'Tempura',
-      items: [
-        { name: 'Ebi Tempura', sub: 'Camarón apanado, salsa tarê', price: '$5.990', tone: 'ember', code: 'T·01', pieces: '8 piezas' },
-        { name: 'Tempura Mix', sub: 'Verduras y mariscos del día', price: '$6.490', tone: 'gold', code: 'T·02', pieces: '10 piezas' },
-        { name: 'Sake Tempura', sub: 'Salmón en tempura, palta interior', price: '$6.890', tag: '★', tone: 'crimson', code: 'T·03', pieces: '10 piezas' },
-      ],
-    },
-    {
-      id: 'envueltos', label: 'Envueltos',
-      items: [
-        { name: 'Envuelto Sake', sub: 'Salmón rosado por fuera', price: '$6.990', tone: 'crimson', code: 'E·01', pieces: '10 piezas' },
-        { name: 'Envuelto Palta', sub: 'Lámina de palta cremosa', price: '$6.490', tag: 'veg', tone: 'nori', code: 'E·02', pieces: '10 piezas' },
-        { name: 'Envuelto Mix', sub: 'Mitad salmón mitad palta', price: '$6.690', tone: 'ember', code: 'E·03', pieces: '10 piezas' },
-      ],
-    },
-    {
-      id: 'bebidas', label: 'Bebidas',
-      items: [
-        { name: 'Coca-Cola 1.5L', sub: 'Botella retornable', price: '$2.490', tone: 'crimson', code: 'B·01', pieces: '1.5L' },
-        { name: 'Té verde frío', sub: 'Sin azúcar · 500ml', price: '$1.990', tone: 'nori', code: 'B·02', pieces: '500ml' },
-        { name: 'Limonada de jengibre', sub: 'Receta de la casa', price: '$2.290', tone: 'gold', code: 'B·03', pieces: '500ml' },
       ],
     },
   ];
@@ -165,16 +135,16 @@ async function main() {
   });
 
   // ---- Horario semanal ----
-  // Lun 00:30–23:45 · Mar CERRADO · Mié–Jue 00:30–23:45 · Vie–Sáb 00:30–12:55 · Dom 05:00–23:45
+  // Lun 17:00–00:00 · Mar CERRADO · Mié–Jue 17:00–00:00 · Vie–Sáb 17:00–01:00 (día sig.) · Dom 17:00–23:00
   await prisma.schedule.createMany({
     data: [
-      { dayOfWeek: 0, openHour: 5.0, closeHour: 23.75, isClosed: false }, // Domingo
-      { dayOfWeek: 1, openHour: 0.5, closeHour: 23.75, isClosed: false }, // Lunes
-      { dayOfWeek: 2, openHour: null, closeHour: null, isClosed: true },  // Martes (cerrado)
-      { dayOfWeek: 3, openHour: 0.5, closeHour: 23.75, isClosed: false }, // Miércoles
-      { dayOfWeek: 4, openHour: 0.5, closeHour: 23.75, isClosed: false }, // Jueves
-      { dayOfWeek: 5, openHour: 0.5, closeHour: 12.9166667, isClosed: false }, // Viernes (12:55)
-      { dayOfWeek: 6, openHour: 0.5, closeHour: 12.9166667, isClosed: false }, // Sábado (12:55)
+      { dayOfWeek: 0, openHour: 17.0, closeHour: 23.0, isClosed: false }, // Domingo 17:00–23:00
+      { dayOfWeek: 1, openHour: 17.0, closeHour: 24.0, isClosed: false }, // Lunes 17:00–00:00 (mar)
+      { dayOfWeek: 2, openHour: null, closeHour: null, isClosed: true },  // Martes CERRADO
+      { dayOfWeek: 3, openHour: 17.0, closeHour: 24.0, isClosed: false }, // Miércoles 17:00–00:00 (jue)
+      { dayOfWeek: 4, openHour: 17.0, closeHour: 24.0, isClosed: false }, // Jueves 17:00–00:00 (vie)
+      { dayOfWeek: 5, openHour: 17.0, closeHour: 25.0, isClosed: false }, // Viernes 17:00–01:00 (sáb)
+      { dayOfWeek: 6, openHour: 17.0, closeHour: 25.0, isClosed: false }, // Sábado 17:00–01:00 (dom)
     ],
   });
 
