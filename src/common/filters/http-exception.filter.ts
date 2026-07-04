@@ -6,7 +6,11 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
+
+/** Códigos Prisma de conectividad: la BD no responde / se cortó / timeout. */
+const DB_DOWN_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017']);
 
 /**
  * Filtro global: convierte cualquier excepción a una respuesta JSON
@@ -23,13 +27,26 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = ctx.getResponse<Response>();
     const req = ctx.getRequest<Request & { id?: string }>();
 
+    // BD inalcanzable (caída/red): 503 con mensaje claro para que el frontend
+    // pueda reintentar, en lugar de un 500 genérico. Sin detalles internos.
+    const isDbDown =
+      exception instanceof Prisma.PrismaClientInitializationError ||
+      (exception instanceof Prisma.PrismaClientKnownRequestError &&
+        DB_DOWN_CODES.has(exception.code));
+
     const isHttp = exception instanceof HttpException;
-    const status = isHttp ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = isDbDown
+      ? HttpStatus.SERVICE_UNAVAILABLE
+      : isHttp
+        ? exception.getStatus()
+        : HttpStatus.INTERNAL_SERVER_ERROR;
     const requestId = req.id;
 
     // Detalle público: solo seguro de exponer en errores 4xx (validación,
     // not found, etc.). Cualquier 5xx → mensaje genérico.
-    let publicMessage: string | string[] = 'Error interno';
+    let publicMessage: string | string[] = isDbDown
+      ? 'Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.'
+      : 'Error interno';
     if (isHttp && status < 500) {
       const r = exception.getResponse();
       if (typeof r === 'string') publicMessage = r;

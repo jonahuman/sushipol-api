@@ -1,4 +1,4 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 
 const HOME_HTML = `<!doctype html>
@@ -121,4 +121,14 @@ export class AppController {
   home(): string {
     return HOME_HTML;
   }
+
+  /**
+   * Los navegadores piden /favicon.ico automáticamente al abrir la landing.
+   * Respondemos 204 (sin contenido) para no ensuciar los logs con 404.
+   */
+  @Get('favicon.ico')
+  @SkipThrottle()
+  @HttpCode(204)
+  @Header('Cache-Control', 'public, max-age=86400')
+  favicon(): void {}
 }
