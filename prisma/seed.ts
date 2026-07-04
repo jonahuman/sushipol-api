@@ -38,7 +38,7 @@ async function main() {
 
   // ---- Stats ----
   await prisma.stats.create({
-    data: { rating: 4.3, ordersThisMonth: 312, repeatRate: 98 },
+    data: { rating: 4.4, ordersThisMonth: 312, repeatRate: 98 },
   });
 
   // ---- Menú: categorías + ítems ----
@@ -112,6 +112,8 @@ async function main() {
       { name: 'Erika R.', dist: 'El Bosque · vía WhatsApp', stars: 5, timeLabel: 'hace 1 mes', text: 'Compramos sushi muy seguido y son muy ricos, vienen bien armados y tienen un sabor diez de diez.', sortOrder: 1 },
       { name: 'Jonathan A.', dist: 'El Bosque · vía WhatsApp', stars: 5, timeLabel: 'hace 1 semana', text: 'Pedí el combo de 50 para un cumpleaños. Llegó perfecto, bien montado, presentación 10/10. Repetimos.', sortOrder: 2 },
       { name: 'Daniel Q.', dist: 'El Bosque · vía WhatsApp', stars: 5, timeLabel: 'hace 11 meses', text: 'Muy rico', sortOrder: 3 },
+      { name: 'Fran Rossi', dist: 'Entrega a domicilio · vía Google', stars: 5, timeLabel: 'hace 1 mes', text: 'Llevo comprando varios meses aquí y siempre vuelvo ya que son uno de los pocos locales con opciones vegetarianas y que son ricas, siempre han respondido bien y el pedido me suele llegar con delivery bastante rápido. He probado promos frías y calientes y todo muy rico siempre, full recomiendo', avatar: 'assets/reviews/fran-rossi.png', sortOrder: 4 },
+      { name: 'Minimarket y botilleria Ramirez y Jara Limitada', dist: 'Entrega a domicilio · vía Google', stars: 5, timeLabel: 'hace 1 año', text: 'Muy sabrosos y frescos, totalmente recomendados', sortOrder: 5 },
     ],
   });
 
@@ -153,7 +155,7 @@ async function main() {
 
 main()
   .catch((e) => {
-    console.error('❌ Error en el seed:', e);
+    console.error('Error en el seed:', e);
     process.exit(1);
   })
   .finally(async () => {

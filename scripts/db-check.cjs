@@ -20,9 +20,9 @@ const pass = process.env.DB_PASSWORD;
 const name = process.env.DB_NAME;
 
 const c = (color, txt) => `\x1b[${color}m${txt}\x1b[0m`;
-const ok   = (s) => console.log(c(32, '✔ ') + s);
-const fail = (s) => console.log(c(31, '✘ ') + s);
-const info = (s) => console.log(c(36, 'ℹ ') + s);
+const ok   = (s) => console.log(c(32, '[OK] ') + s);
+const fail = (s) => console.log(c(31, '[X] ') + s);
+const info = (s) => console.log(c(36, '[i] ') + s);
 
 (async () => {
   if (!host || !user || !pass || !name) {

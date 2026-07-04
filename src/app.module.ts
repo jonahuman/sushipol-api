@@ -10,6 +10,7 @@ import { MenuModule } from './menu/menu.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { DeliveryModule } from './delivery/delivery.module';
 import { ChatModule } from './chat/chat.module';
+import { CookiesModule } from './cookies/cookies.module';
 import { AppController } from './app.controller';
 import { validateEnv } from './config/env.validation';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
@@ -37,6 +38,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
     ReviewsModule,
     DeliveryModule,
     ChatModule,
+    CookiesModule,
   ],
   controllers: [AppController],
   providers: [

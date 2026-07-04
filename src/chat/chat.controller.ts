@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ChatService } from './chat.service';
 import { ChatRequestDto } from './dto/chat.dto';
@@ -6,6 +6,15 @@ import { ChatRequestDto } from './dto/chat.dto';
 @Controller('chat')
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}
+
+  /**
+   * Primer mensaje de Sushibot según el horario (abierto / cerrado).
+   * No consume cuota del LLM: solo lee la tabla Schedule.
+   */
+  @Get('greeting')
+  greeting() {
+    return this.chatService.getGreeting();
+  }
 
   /**
    * Endpoint costoso (consume cuota de Anthropic). Aplica un throttle propio

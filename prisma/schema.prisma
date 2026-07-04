@@ -91,6 +91,7 @@ model Review {
   stars     Float
   timeLabel String // se expone como "time"
   text      String   @db.Text
+  avatar    String?  @db.VarChar(500) // URL o ruta de la foto de perfil (opcional)
   sortOrder Int
   published Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -122,4 +123,22 @@ model Schedule {
   openHour  Float?
   closeHour Float?
   isClosed  Boolean @default(false)
+}
+
+/// Registro de consentimiento de cookies (prueba de consentimiento / auditoría GDPR).
+/// Cada aceptar / ajustar / rechazar crea una fila nueva; la más reciente por
+/// consentId es el estado vigente. Sin IP ni datos personales.
+/// GET /cookies · POST /cookies/consent · GET /cookies/consent/:id
+model CookieConsent {
+  id            Int      @id @default(autoincrement())
+  consentId     String   @db.VarChar(36) // UUID generado por el servidor; el frontend lo guarda
+  action        String   @db.VarChar(12) // accept_all | reject_all | custom
+  preferences   Boolean  @default(false)
+  analytics     Boolean  @default(false)
+  marketing     Boolean  @default(false)
+  policyVersion String   @db.VarChar(20)
+  userAgent     String?  @db.VarChar(255)
+  createdAt     DateTime @default(now())
+
+  @@index([consentId, createdAt])
 }

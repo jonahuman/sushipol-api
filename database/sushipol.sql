@@ -1,175 +1,442 @@
--- =====================================================================
--- Sushipol — Base de datos MySQL (compatible con phpMyAdmin / XAMPP / MariaDB)
--- Cubre el frontend (sushipol-website/code/api.js) y el backend NestJS + Prisma.
+-- phpMyAdmin SQL Dump
+-- version 5.2.2
+-- https://www.phpmyadmin.net/
 --
--- Importar desde phpMyAdmin:  pestaña "Importar" → seleccionar este archivo.
--- O por consola:              mysql -u root -p < database/sushipol.sql
+-- Servidor: 127.0.0.1:3306
+-- Tiempo de generación: 03-07-2026 a las 23:37:19
+-- Versión del servidor: 11.8.8-MariaDB-log
+-- Versión de PHP: 7.2.34
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
 --
--- Los nombres de tabla coinciden con los modelos de prisma/schema.prisma,
--- de modo que `prisma db pull` / la app de NestJS funcionan sin cambios.
--- =====================================================================
-
-SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
-
--- NOTA: No se ejecuta CREATE DATABASE / USE porque en hostings compartidos
--- (Hostinger, cPanel, etc.) el usuario no tiene privilegios para crear bases
--- ni cambiar de esquema. Selecciona tu base (ej. u149280080_sushipol) en
--- phpMyAdmin antes de importar este archivo.
+-- Base de datos: `u149280080_sushipol`
 --
--- Para entornos locales (XAMPP / MariaDB con root), descomenta estas líneas:
--- CREATE DATABASE IF NOT EXISTS `sushipol`
---   DEFAULT CHARACTER SET utf8mb4
---   COLLATE utf8mb4_unicode_ci;
--- USE `sushipol`;
 
--- ---------------------------------------------------------------------
--- Limpieza (orden inverso a las llaves foráneas)
--- ---------------------------------------------------------------------
-DROP TABLE IF EXISTS `MenuItem`;
-DROP TABLE IF EXISTS `MenuCategory`;
-DROP TABLE IF EXISTS `Promo`;
-DROP TABLE IF EXISTS `PromoBonus`;
-DROP TABLE IF EXISTS `Review`;
-DROP TABLE IF EXISTS `DeliveryZone`;
-DROP TABLE IF EXISTS `DeliveryMeta`;
-DROP TABLE IF EXISTS `Business`;
-DROP TABLE IF EXISTS `Stats`;
-DROP TABLE IF EXISTS `Schedule`;
+-- --------------------------------------------------------
 
--- =====================================================================
--- ESTRUCTURA
--- =====================================================================
+--
+-- Estructura de tabla para la tabla `Business`
+--
 
--- Datos del negocio (1 registro). GET /business
 CREATE TABLE `Business` (
-  `id`             INT          NOT NULL AUTO_INCREMENT,
-  `name`           VARCHAR(191) NOT NULL,
-  `phone`          VARCHAR(191) NOT NULL,
-  `location`       VARCHAR(191) NOT NULL,
-  `address`        VARCHAR(191) NOT NULL,
-  `email`          VARCHAR(191) NOT NULL,
-  `lat`            DOUBLE       NOT NULL,
-  `lng`            DOUBLE       NOT NULL,
-  `paymentMethods` JSON         NOT NULL,
-  PRIMARY KEY (`id`)
+  `id` int(11) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `phone` varchar(191) NOT NULL,
+  `location` varchar(191) NOT NULL,
+  `address` varchar(191) NOT NULL,
+  `email` varchar(191) NOT NULL,
+  `lat` double NOT NULL,
+  `lng` double NOT NULL,
+  `paymentMethods` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`paymentMethods`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Métricas públicas de confianza (1 registro). GET /stats
-CREATE TABLE `Stats` (
-  `id`              INT    NOT NULL AUTO_INCREMENT,
-  `rating`          DOUBLE NOT NULL,
-  `ordersThisMonth` INT    NOT NULL,
-  `repeatRate`      INT    NOT NULL,
-  PRIMARY KEY (`id`)
+--
+-- Volcado de datos para la tabla `Business`
+--
+
+INSERT INTO `Business` (`id`, `name`, `phone`, `location`, `address`, `email`, `lat`, `lng`, `paymentMethods`) VALUES
+(7, 'Sushipol', '56937545569', 'El Bosque, Santiago', 'Av. Padre Hurtado 11515, El Bosque', 'hola@sushipol.cl', -33.5817, -70.6783, '[\"efectivo\",\"transferencia\",\"tarjeta\"]');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `CookieConsent`
+--
+
+CREATE TABLE `CookieConsent` (
+  `id` int(11) NOT NULL,
+  `consentId` varchar(36) NOT NULL,
+  `action` varchar(12) NOT NULL,
+  `preferences` tinyint(1) NOT NULL DEFAULT 0,
+  `analytics` tinyint(1) NOT NULL DEFAULT 0,
+  `marketing` tinyint(1) NOT NULL DEFAULT 0,
+  `policyVersion` varchar(20) NOT NULL,
+  `userAgent` varchar(255) DEFAULT NULL,
+  `createdAt` datetime(3) NOT NULL DEFAULT current_timestamp(3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Categorías del menú. id = slug ("rolls", "tempura"...). Parte de GET /menu
-CREATE TABLE `MenuCategory` (
-  `id`        VARCHAR(191) NOT NULL,
-  `label`     VARCHAR(191) NOT NULL,
-  `sortOrder` INT          NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+--
+-- Volcado de datos para la tabla `CookieConsent`
+--
 
--- Ítems del menú. Parte de GET /menu
-CREATE TABLE `MenuItem` (
-  `id`         INT          NOT NULL AUTO_INCREMENT,
-  `categoryId` VARCHAR(191) NOT NULL,
-  `name`       VARCHAR(191) NOT NULL,
-  `sub`        VARCHAR(191) NOT NULL,
-  `price`      VARCHAR(191) NOT NULL,
-  `tag`        VARCHAR(191) NULL,
-  `tone`       VARCHAR(191) NOT NULL,
-  `code`       VARCHAR(191) NOT NULL,
-  `pieces`     VARCHAR(191) NOT NULL,
-  `image`      VARCHAR(500) NULL,
-  `sortOrder`  INT          NOT NULL,
-  `available`  TINYINT(1)   NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id`),
-  KEY `MenuItem_categoryId_idx` (`categoryId`),
-  CONSTRAINT `MenuItem_categoryId_fkey`
-    FOREIGN KEY (`categoryId`) REFERENCES `MenuCategory` (`id`)
-    ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO `CookieConsent` (`id`, `consentId`, `action`, `preferences`, `analytics`, `marketing`, `policyVersion`, `userAgent`, `createdAt`) VALUES
+(1, '68c45f81-6a33-494f-8a21-0d89cb681445', 'accept_all', 1, 1, 1, '1.0', 'Mozilla/5.0 (Windows NT; Windows NT 10.0; es-CL) WindowsPowerShell/5.1.26100.8737', '2026-07-03 22:43:12.943'),
+(2, '68c45f81-6a33-494f-8a21-0d89cb681445', 'custom', 0, 1, 0, '1.0', 'Mozilla/5.0 (Windows NT; Windows NT 10.0; es-CL) WindowsPowerShell/5.1.26100.8737', '2026-07-03 22:43:14.755'),
+(3, '68c45f81-6a33-494f-8a21-0d89cb681445', 'reject_all', 0, 0, 0, '1.0', 'Mozilla/5.0 (Windows NT; Windows NT 10.0; es-CL) WindowsPowerShell/5.1.26100.8737', '2026-07-03 22:43:16.177'),
+(4, '187286b6-ad8b-47eb-a6fa-f6d8e15c95ff', 'custom', 0, 0, 0, '1.0', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0', '2026-07-03 23:36:24.876');
 
--- Combos / promociones. GET /promos
-CREATE TABLE `Promo` (
-  `id`        INT          NOT NULL AUTO_INCREMENT,
-  `code`      VARCHAR(191) NOT NULL,
-  `tone`      VARCHAR(191) NOT NULL,
-  `name`      VARCHAR(191) NOT NULL,
-  `label`     VARCHAR(191) NOT NULL,
-  `sub`       VARCHAR(191) NOT NULL,
-  `oldPrice`  VARCHAR(191) NOT NULL,
-  `price`     VARCHAR(191) NOT NULL,
-  `tag`       VARCHAR(191) NOT NULL,
-  `tagColor`  VARCHAR(191) NOT NULL,
-  `servings`  VARCHAR(191) NOT NULL,
-  `sortOrder` INT          NOT NULL,
-  `active`    TINYINT(1)   NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- --------------------------------------------------------
 
--- Bonificación por monto (1 registro activo). GET /promos/bonus
-CREATE TABLE `PromoBonus` (
-  `id`        INT          NOT NULL AUTO_INCREMENT,
-  `threshold` INT          NOT NULL,
-  `text`      VARCHAR(191) NOT NULL,
-  `sub`       VARCHAR(191) NOT NULL,
-  `active`    TINYINT(1)   NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+--
+-- Estructura de tabla para la tabla `DeliveryMeta`
+--
 
--- Reseñas de clientes. GET /reviews
-CREATE TABLE `Review` (
-  `id`        INT          NOT NULL AUTO_INCREMENT,
-  `name`      VARCHAR(191) NOT NULL,
-  `dist`      VARCHAR(191) NOT NULL,
-  `stars`     DOUBLE       NOT NULL,
-  `timeLabel` VARCHAR(191) NOT NULL,
-  `text`      TEXT         NOT NULL,
-  `sortOrder` INT          NOT NULL,
-  `published` TINYINT(1)   NOT NULL DEFAULT 1,
-  `createdAt` DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Zonas de reparto. GET /delivery/zones
-CREATE TABLE `DeliveryZone` (
-  `id`        INT          NOT NULL AUTO_INCREMENT,
-  `place`     VARCHAR(191) NOT NULL,
-  `eta`       VARCHAR(191) NOT NULL,
-  `fee`       VARCHAR(191) NOT NULL,
-  `lat`       DOUBLE       NOT NULL,
-  `lng`       DOUBLE       NOT NULL,
-  `isHome`    TINYINT(1)   NOT NULL DEFAULT 0,
-  `sortOrder` INT          NOT NULL,
-  `active`    TINYINT(1)   NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Metadatos de reparto (1 registro). GET /delivery/meta
 CREATE TABLE `DeliveryMeta` (
-  `id`          INT    NOT NULL AUTO_INCREMENT,
-  `radiusKm`    DOUBLE NOT NULL,
-  `contactCopy` TEXT   NOT NULL,
-  PRIMARY KEY (`id`)
+  `id` int(11) NOT NULL,
+  `radiusKm` double NOT NULL,
+  `contactCopy` text NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Horario semanal. 0=Dom ... 6=Sáb. Hora decimal: 00:30=0.5, 23:45=23.75
+--
+-- Volcado de datos para la tabla `DeliveryMeta`
+--
+
+INSERT INTO `DeliveryMeta` (`id`, `radiusKm`, `contactCopy`) VALUES
+(7, 5.4, '¿Tu dirección está fuera de la zona? Escríbenos por WhatsApp — coordinamos un valor especial.');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `DeliveryZone`
+--
+
+CREATE TABLE `DeliveryZone` (
+  `id` int(11) NOT NULL,
+  `place` varchar(191) NOT NULL,
+  `eta` varchar(191) NOT NULL,
+  `fee` varchar(191) NOT NULL,
+  `lat` double NOT NULL,
+  `lng` double NOT NULL,
+  `isHome` tinyint(1) NOT NULL DEFAULT 0,
+  `sortOrder` int(11) NOT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `DeliveryZone`
+--
+
+INSERT INTO `DeliveryZone` (`id`, `place`, `eta`, `fee`, `lat`, `lng`, `isHome`, `sortOrder`, `active`) VALUES
+(25, 'El Bosque (centro)', '25–35 min', '$1.500', -33.5817, -70.6783, 1, 1, 1),
+(26, 'San Bernardo (norte)', '35–45 min', '$2.500', -33.5926, -70.7028, 0, 2, 1),
+(27, 'La Cisterna (sur)', '35–45 min', '$2.500', -33.535, -70.662, 0, 3, 1),
+(28, 'La Pintana (oriente)', '40–50 min', '$2.900', -33.5871, -70.6326, 0, 4, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `MenuCategory`
+--
+
+CREATE TABLE `MenuCategory` (
+  `id` varchar(191) NOT NULL,
+  `label` varchar(191) NOT NULL,
+  `sortOrder` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `MenuCategory`
+--
+
+INSERT INTO `MenuCategory` (`id`, `label`, `sortOrder`) VALUES
+('rolls', 'Rolls', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `MenuItem`
+--
+
+CREATE TABLE `MenuItem` (
+  `id` int(11) NOT NULL,
+  `categoryId` varchar(191) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `sub` varchar(191) NOT NULL,
+  `price` varchar(191) NOT NULL,
+  `tag` varchar(191) DEFAULT NULL,
+  `tone` varchar(191) NOT NULL,
+  `code` varchar(191) NOT NULL,
+  `pieces` varchar(191) NOT NULL,
+  `image` varchar(500) DEFAULT NULL,
+  `sortOrder` int(11) NOT NULL,
+  `available` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `MenuItem`
+--
+
+INSERT INTO `MenuItem` (`id`, `categoryId`, `name`, `sub`, `price`, `tag`, `tone`, `code`, `pieces`, `image`, `sortOrder`, `available`) VALUES
+(16, 'rolls', 'Ceviche Rolls mixto exquisito', 'Mix de ceviche envuelto en roll — sabor fresco y cítrico', '$8.500', '★', 'crimson', 'R·07', '10 piezas', 'https://res.cloudinary.com/dpvyteifu/image/upload/v1779559003/f539bcc5-ccd9-4162-8085-ff80bef5f752_j8leim.jpg', 1, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `Promo`
+--
+
+CREATE TABLE `Promo` (
+  `id` int(11) NOT NULL,
+  `code` varchar(191) NOT NULL,
+  `tone` varchar(191) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `label` varchar(191) NOT NULL,
+  `sub` varchar(191) NOT NULL,
+  `oldPrice` varchar(191) NOT NULL,
+  `price` varchar(191) NOT NULL,
+  `tag` varchar(191) NOT NULL,
+  `tagColor` varchar(191) NOT NULL,
+  `servings` varchar(191) NOT NULL,
+  `sortOrder` int(11) NOT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `Promo`
+--
+
+INSERT INTO `Promo` (`id`, `code`, `tone`, `name`, `label`, `sub`, `oldPrice`, `price`, `tag`, `tagColor`, `servings`, `sortOrder`, `active`) VALUES
+(19, 'P·01', 'crimson', 'Combo Hanami', '30 piezas mix', 'Salmón, kanikama, palta · panko + ciboulette', '$18.900', '$13.990', 'Más pedido', 'red', '2 personas', 1, 1),
+(20, 'P·02', 'ember', 'Combo Sakura', '50 piezas premium', 'Doble variedad · acevichado + furay + tempura', '$28.900', '$21.990', '−24%', 'red', '3–4 personas', 2, 1),
+(21, 'P·03', 'gold', 'Combo Familia', 'Familiar 90 piezas', 'Mix completo · incluye salsas + palitos × 4', '$46.900', '$36.990', 'Ahorra $9.910', 'gold', '5–6 personas', 3, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `PromoBonus`
+--
+
+CREATE TABLE `PromoBonus` (
+  `id` int(11) NOT NULL,
+  `threshold` int(11) NOT NULL,
+  `text` varchar(191) NOT NULL,
+  `sub` varchar(191) NOT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `PromoBonus`
+--
+
+INSERT INTO `PromoBonus` (`id`, `threshold`, `text`, `sub`, `active`) VALUES
+(7, 25000, 'Pedidos sobre $25.000 — palitos hashi de regalo', 'Solo hoy · mientras dure el stock', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `Review`
+--
+
+CREATE TABLE `Review` (
+  `id` int(11) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `dist` varchar(191) NOT NULL,
+  `stars` double NOT NULL,
+  `timeLabel` varchar(191) NOT NULL,
+  `text` text NOT NULL,
+  `sortOrder` int(11) NOT NULL,
+  `published` tinyint(1) NOT NULL DEFAULT 1,
+  `createdAt` datetime(3) NOT NULL DEFAULT current_timestamp(3),
+  `avatar` varchar(500) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `Review`
+--
+
+INSERT INTO `Review` (`id`, `name`, `dist`, `stars`, `timeLabel`, `text`, `sortOrder`, `published`, `createdAt`, `avatar`) VALUES
+(23, 'Erika R.', 'El Bosque · vía WhatsApp', 5, 'hace 1 mes', 'Compramos sushi muy seguido y son muy ricos, vienen bien armados y tienen un sabor diez de diez.', 1, 1, '2026-07-03 23:36:26.052', NULL),
+(24, 'Jonathan A.', 'El Bosque · vía WhatsApp', 5, 'hace 1 semana', 'Pedí el combo de 50 para un cumpleaños. Llegó perfecto, bien montado, presentación 10/10. Repetimos.', 2, 1, '2026-07-03 23:36:26.052', NULL),
+(25, 'Daniel Q.', 'El Bosque · vía WhatsApp', 5, 'hace 11 meses', 'Muy rico', 3, 1, '2026-07-03 23:36:26.052', NULL),
+(26, 'Fran Rossi', 'Entrega a domicilio · vía Google', 5, 'hace 1 mes', 'Llevo comprando varios meses aquí y siempre vuelvo ya que son uno de los pocos locales con opciones vegetarianas y que son ricas, siempre han respondido bien y el pedido me suele llegar con delivery bastante rápido. He probado promos frías y calientes y todo muy rico siempre, full recomiendo', 4, 1, '2026-07-03 23:36:26.052', 'assets/reviews/fran-rossi.png'),
+(27, 'Minimarket y botilleria Ramirez y Jara Limitada', 'Entrega a domicilio · vía Google', 5, 'hace 1 año', 'Muy sabrosos y frescos, totalmente recomendados', 5, 1, '2026-07-03 23:36:26.052', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `Schedule`
+--
+
 CREATE TABLE `Schedule` (
-  `dayOfWeek` INT        NOT NULL,
-  `openHour`  DOUBLE     NULL,
-  `closeHour` DOUBLE     NULL,
-  `isClosed`  TINYINT(1) NOT NULL DEFAULT 0,
-  PRIMARY KEY (`dayOfWeek`)
+  `dayOfWeek` int(11) NOT NULL,
+  `openHour` double DEFAULT NULL,
+  `closeHour` double DEFAULT NULL,
+  `isClosed` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =====================================================================
--- DATOS: este archivo sólo crea la estructura. Las tablas quedan vacías.
--- Para poblarlas, ejecutar `npm run prisma:seed` (usa prisma/seed.ts)
--- o agregar manualmente los INSERT que necesites.
--- =====================================================================
+--
+-- Volcado de datos para la tabla `Schedule`
+--
 
-SET FOREIGN_KEY_CHECKS = 1;
+INSERT INTO `Schedule` (`dayOfWeek`, `openHour`, `closeHour`, `isClosed`) VALUES
+(0, 17, 23, 0),
+(1, 17, 24, 0),
+(2, NULL, NULL, 1),
+(3, 17, 24, 0),
+(4, 17, 24, 0),
+(5, 17, 25, 0),
+(6, 17, 25, 0);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `Stats`
+--
+
+CREATE TABLE `Stats` (
+  `id` int(11) NOT NULL,
+  `rating` double NOT NULL,
+  `ordersThisMonth` int(11) NOT NULL,
+  `repeatRate` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `Stats`
+--
+
+INSERT INTO `Stats` (`id`, `rating`, `ordersThisMonth`, `repeatRate`) VALUES
+(7, 4.4, 312, 98);
+
+--
+-- Índices para tablas volcadas
+--
+
+--
+-- Indices de la tabla `Business`
+--
+ALTER TABLE `Business`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `CookieConsent`
+--
+ALTER TABLE `CookieConsent`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `CookieConsent_consentId_createdAt_idx` (`consentId`,`createdAt`);
+
+--
+-- Indices de la tabla `DeliveryMeta`
+--
+ALTER TABLE `DeliveryMeta`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `DeliveryZone`
+--
+ALTER TABLE `DeliveryZone`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `MenuCategory`
+--
+ALTER TABLE `MenuCategory`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `MenuItem`
+--
+ALTER TABLE `MenuItem`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `MenuItem_categoryId_idx` (`categoryId`);
+
+--
+-- Indices de la tabla `Promo`
+--
+ALTER TABLE `Promo`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `PromoBonus`
+--
+ALTER TABLE `PromoBonus`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `Review`
+--
+ALTER TABLE `Review`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `Schedule`
+--
+ALTER TABLE `Schedule`
+  ADD PRIMARY KEY (`dayOfWeek`);
+
+--
+-- Indices de la tabla `Stats`
+--
+ALTER TABLE `Stats`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- AUTO_INCREMENT de las tablas volcadas
+--
+
+--
+-- AUTO_INCREMENT de la tabla `Business`
+--
+ALTER TABLE `Business`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT de la tabla `CookieConsent`
+--
+ALTER TABLE `CookieConsent`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT de la tabla `DeliveryMeta`
+--
+ALTER TABLE `DeliveryMeta`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT de la tabla `DeliveryZone`
+--
+ALTER TABLE `DeliveryZone`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
+
+--
+-- AUTO_INCREMENT de la tabla `MenuItem`
+--
+ALTER TABLE `MenuItem`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
+
+--
+-- AUTO_INCREMENT de la tabla `Promo`
+--
+ALTER TABLE `Promo`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+
+--
+-- AUTO_INCREMENT de la tabla `PromoBonus`
+--
+ALTER TABLE `PromoBonus`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT de la tabla `Review`
+--
+ALTER TABLE `Review`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
+
+--
+-- AUTO_INCREMENT de la tabla `Stats`
+--
+ALTER TABLE `Stats`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- Restricciones para tablas volcadas
+--
+
+--
+-- Filtros para la tabla `MenuItem`
+--
+ALTER TABLE `MenuItem`
+  ADD CONSTRAINT `MenuItem_categoryId_fkey` FOREIGN KEY (`categoryId`) REFERENCES `MenuCategory` (`id`) ON UPDATE CASCADE;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

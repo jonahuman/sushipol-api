@@ -92,6 +92,98 @@ export class ChatService implements OnModuleInit {
     }
   }
 
+  /**
+   * GET /chat/greeting → primer mensaje de Sushibot según el horario real
+   * (tabla Schedule, hora de Chile). El frontend lo pide al abrir el panel;
+   * si el local está cerrado, el saludo lo dice y anuncia la próxima apertura.
+   */
+  async getGreeting() {
+    const schedule = await this.prisma.schedule.findMany({
+      orderBy: { dayOfWeek: 'asc' },
+    });
+
+    // Hora actual en Chile (el server puede estar en otra zona horaria).
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Santiago',
+      weekday: 'short',
+      hour: 'numeric',
+      minute: 'numeric',
+      hour12: false,
+    }).formatToParts(new Date());
+    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+    const dayIdx: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const wd = dayIdx[get('weekday')] ?? 0;
+    const hour = (Number(get('hour')) % 24) + Number(get('minute')) / 60;
+
+    const dayNames = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    const fmt = (h: number) => {
+      const real = h >= 24 ? h - 24 : h;
+      const hh = Math.floor(real);
+      const mm = Math.round((real - hh) * 60);
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    };
+    const byDay = new Map(schedule.map((s) => [s.dayOfWeek, s]));
+    const isOpenDay = (s?: (typeof schedule)[number]) =>
+      !!s && !s.isClosed && s.openHour != null && s.closeHour != null;
+
+    const today = byDay.get(wd);
+    const yesterday = byDay.get((wd + 6) % 7);
+
+    // Estado: abierto por horario de ayer que cruza medianoche (close > 24)…
+    let status:
+      | { open: true; closesAt: string }
+      | { open: false; reason: 'opens_today' | 'opens_tomorrow' | 'opens_later' | 'no_schedule'; nextDay: string | null; nextHour: string | null };
+
+    if (isOpenDay(yesterday) && yesterday!.closeHour! > 24 && hour < yesterday!.closeHour! - 24) {
+      status = { open: true, closesAt: fmt(yesterday!.closeHour!) };
+    } else if (isOpenDay(today) && hour >= today!.openHour! && hour < today!.closeHour!) {
+      // …o por el horario de hoy.
+      status = { open: true, closesAt: fmt(today!.closeHour!) };
+    } else if (isOpenDay(today) && hour < today!.openHour!) {
+      status = { open: false, reason: 'opens_today', nextDay: 'hoy', nextHour: fmt(today!.openHour!) };
+    } else {
+      // Buscar el próximo día con apertura.
+      status = { open: false, reason: 'no_schedule', nextDay: null, nextHour: null };
+      for (let i = 1; i <= 7; i++) {
+        const s = byDay.get((wd + i) % 7);
+        if (isOpenDay(s)) {
+          status = {
+            open: false,
+            reason: i === 1 ? 'opens_tomorrow' : 'opens_later',
+            nextDay: dayNames[(wd + i) % 7],
+            nextHour: fmt(s!.openHour!),
+          };
+          break;
+        }
+      }
+    }
+
+    if (status.open) {
+      return {
+        open: true,
+        closesAt: status.closesAt,
+        message:
+          '¡Hola! Soy Sushibot, el asistente de Sushipol. Estamos abiertos ahora — te puedo ayudar con el menú, recomendarte combos o resolver dudas de delivery. ¿Qué se te antoja?',
+      };
+    }
+
+    const closedMessages: Record<string, string> = {
+      opens_today: `¡Hola! Soy Sushibot. Ahora estamos cerrados, pero hoy abrimos a las ${status.nextHour}. Mientras tanto puedo mostrarte el menú o ayudarte a dejar tu pedido listo para cuando abramos.`,
+      opens_tomorrow: `¡Hola! Soy Sushibot. Hoy ya estamos cerrados — abrimos mañana ${status.nextDay ?? ''} a las ${status.nextHour}. ¿Te muestro el menú para que tengas todo listo?`,
+      opens_later: `¡Hola! Soy Sushibot. Estamos cerrados hasta el ${status.nextDay} a las ${status.nextHour}. Igual puedo ayudarte con el menú, precios o zonas de reparto.`,
+      no_schedule:
+        '¡Hola! Soy Sushibot. En este momento estamos cerrados, pero puedo ayudarte con el menú, precios o zonas de reparto.',
+    };
+
+    return {
+      open: false,
+      reason: status.reason,
+      nextDay: status.nextDay,
+      nextHour: status.nextHour,
+      message: closedMessages[status.reason],
+    };
+  }
+
   private sanitizeUserText(raw: string): string {
     let out = (raw ?? '')
       .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ' ');
