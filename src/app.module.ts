@@ -14,6 +14,7 @@ import { CookiesModule } from './cookies/cookies.module';
 import { AppController } from './app.controller';
 import { validateEnv } from './config/env.validation';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import { OriginGuard } from './common/guards/origin.guard';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 
 @Module({
@@ -44,6 +45,8 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
   providers: [
     // Guard global de rate-limit (cada controlador puede afinarlo con @Throttle).
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Escrituras (POST) solo desde orígenes de la lista blanca CORS_ORIGIN.
+    { provide: APP_GUARD, useClass: OriginGuard },
     // Filtro global: respuestas de error consistentes y sin filtrar stack.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],

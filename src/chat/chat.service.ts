@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import { PrismaService } from '../prisma/prisma.service';
+import { CARTA_SUSHIPOL, GLOSARIO_SUSHIPOL } from './carta';
 import { ChatRequestDto, ChatStatusDto } from './dto/chat.dto';
 
 // gpt-4o-mini: barato, rapido y suficiente para soporte de un restaurante.
@@ -43,14 +44,28 @@ export class ChatService implements OnModuleInit {
     );
   }
 
+  // Presupuesto de historial hacia OpenAI: aunque el DTO acepte hasta 40
+  // mensajes, al modelo solo van los últimos N y con un tope de caracteres.
+  // Limita costo en USD y superficie de prompt injection por historial largo.
+  private static readonly MAX_HISTORY_MESSAGES = 12;
+  private static readonly MAX_HISTORY_CHARS = 8_000;
+
   async chat({ messages, status }: ChatRequestDto): Promise<{ reply: string }> {
     const stableSystem = await this.buildStableSystem();
     const statusText = this.buildStatusText(status);
 
-    const history: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = messages.map((m) => ({
-      role: m.role === 'bot' ? 'assistant' : 'user',
-      content: this.sanitizeUserText(m.text),
-    }));
+    // Últimos mensajes primero: se acumulan desde el final hasta agotar el
+    // presupuesto de caracteres, así la conversación reciente nunca se pierde.
+    const recent: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [];
+    let budget = ChatService.MAX_HISTORY_CHARS;
+    for (const m of [...messages].reverse()) {
+      if (recent.length >= ChatService.MAX_HISTORY_MESSAGES) break;
+      const text = this.sanitizeUserText(m.text);
+      if (text.length > budget) break;
+      budget -= text.length;
+      recent.push({ role: m.role === 'bot' ? 'assistant' : 'user', content: text });
+    }
+    const history = recent.reverse();
 
     if (!history.length) {
       return {
@@ -265,8 +280,13 @@ export class ChatService implements OnModuleInit {
       promoText || '  (sin promociones)',
       bonus ? `\nBONO: ${bonus.text}. ${bonus.sub}` : '',
       '',
-      'MENÚ:',
+      'MENÚ DESTACADO DEL SITIO (con foto):',
       menuText || '  (sin ítems)',
+      '',
+      GLOSARIO_SUSHIPOL,
+      '',
+      'CARTA COMPLETA OFICIAL (números, composiciones y precios en CLP — única fuente válida de precios):',
+      CARTA_SUSHIPOL,
       '',
       'ZONAS DE REPARTO:',
       zonesText || '  (sin zonas)',
@@ -276,18 +296,35 @@ export class ChatService implements OnModuleInit {
       .join('\n');
   }
 
+  /**
+   * El `status` viene del cliente y se interpola en el system prompt, así que
+   * cada campo se valida contra un formato cerrado antes de usarse. Cualquier
+   * valor que no calce (p. ej. texto con instrucciones inyectadas) se descarta.
+   */
   private buildStatusText(status?: ChatStatusDto): string {
     if (!status) return 'ESTADO ACTUAL DEL LOCAL: desconocido.';
-    if (status.open) {
-      const cierre = status.closesAt ? ` Cierra a las ${status.closesAt}.` : '';
+
+    // Solo "HH:MM" (00:00–23:59); todo lo demás se ignora.
+    const hhmm = (v: unknown): string | undefined =>
+      typeof v === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined;
+    // Solo un nombre de día plausible: letras (con acentos), máx. 12 chars.
+    const dayName = (v: unknown): string | undefined =>
+      typeof v === 'string' && /^[a-záéíóúñü]{1,12}$/i.test(v.trim()) ? v.trim() : undefined;
+    const mins = (v: unknown): number | undefined =>
+      typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1440
+        ? Math.round(v)
+        : undefined;
+
+    if (status.open === true) {
+      const closesAt = hhmm(status.closesAt);
+      const minsToClose = mins(status.minsToClose);
+      const cierre = closesAt ? ` Cierra a las ${closesAt}.` : '';
       const restan =
-        typeof status.minsToClose === 'number'
-          ? ` (faltan ${status.minsToClose} min para el cierre)`
-          : '';
+        minsToClose !== undefined ? ` (faltan ${minsToClose} min para el cierre)` : '';
       return `ESTADO ACTUAL DEL LOCAL: ABIERTO ahora.${cierre}${restan}`;
     }
-    const dia = status.nextDay ?? 'pronto';
-    const hora = status.nextHour ? ` a las ${status.nextHour}` : '';
-    return `ESTADO ACTUAL DEL LOCAL: CERRADO ahora. Próxima apertura: ${dia}${hora}.`;
+    const dia = dayName(status.nextDay) ?? 'pronto';
+    const hora = hhmm(status.nextHour);
+    return `ESTADO ACTUAL DEL LOCAL: CERRADO ahora. Próxima apertura: ${dia}${hora ? ` a las ${hora}` : ''}.`;
   }
 }

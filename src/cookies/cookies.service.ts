@@ -52,17 +52,21 @@ export class CookiesService {
   async saveConsent(dto: CookieConsentDto, userAgent?: string) {
     const all = dto.action === 'accept_all';
     const custom = dto.action === 'custom';
-    const row = await this.prisma.cookieConsent.create({
-      data: {
-        consentId: dto.consentId ?? randomUUID(),
-        action: dto.action,
-        preferences: all || (custom && dto.preferences === true),
-        analytics: all || (custom && dto.analytics === true),
-        marketing: all || (custom && dto.marketing === true),
-        policyVersion: COOKIE_POLICY_VERSION,
-        userAgent: userAgent ? userAgent.slice(0, 255) : null,
-      },
-    });
+    // withRetry: la BD remota corta conexiones inactivas; el consentimiento
+    // no debe perderse por un corte transitorio.
+    const row = await this.prisma.withRetry(() =>
+      this.prisma.cookieConsent.create({
+        data: {
+          consentId: dto.consentId ?? randomUUID(),
+          action: dto.action,
+          preferences: all || (custom && dto.preferences === true),
+          analytics: all || (custom && dto.analytics === true),
+          marketing: all || (custom && dto.marketing === true),
+          policyVersion: COOKIE_POLICY_VERSION,
+          userAgent: userAgent ? userAgent.slice(0, 255) : null,
+        },
+      }),
+    );
     return this.toPublic(row);
   }
 

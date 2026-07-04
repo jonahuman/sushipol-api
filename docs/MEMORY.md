@@ -49,6 +49,10 @@ Estado actual verificado en el código. Cualquier refactor debe mantener o mejor
 | Validación del `.env` al arrancar | `validateEnv` — el server no arranca con config inválida | [src/config/env.validation.ts](../src/config/env.validation.ts) |
 | Anti-inyección SQL | Prisma ORM con queries parametrizadas (nunca concatenar SQL crudo) | `src/prisma/` |
 | IP real detrás de proxy | `trust proxy: 1` (necesario para que el rate-limit no sea burlable con `X-Forwarded-For`) | [src/main.ts](../src/main.ts) |
+| Escrituras solo desde orígenes propios | `OriginGuard` global: POST con header `Origin` fuera de `CORS_ORIGIN` → 403 (complementa CORS contra abuso desde sitios de terceros) | [src/common/guards/origin.guard.ts](../src/common/guards/origin.guard.ts) |
+| Anti prompt-injection en Sushibot | Texto del usuario sanitizado (control chars + Unicode invisible, tope 2000); `status` del cliente validado contra formatos cerrados (HH:MM, nombre de día, minutos 0-1440) antes de interpolarse en el system prompt; reglas de seguridad en el prompt | [src/chat/chat.service.ts](../src/chat/chat.service.ts) |
+| Control de costo del LLM | Throttle propio de /chat (10/min, 50/hora por IP) + historial recortado server-side (máx. 12 mensajes / 8000 chars hacia OpenAI) + respuesta limitada a 400 tokens + timeout 20s | [src/chat/chat.service.ts](../src/chat/chat.service.ts) |
+| Resiliencia ante caídas de la BD remota | Keepalive cada 4 min, arranque sin BD, `withRetry` con backoff en escrituras críticas, errores de conexión → 503 (no 500) | [src/prisma/prisma.service.ts](../src/prisma/prisma.service.ts) |
 
 ## 3. Superficie pública del API (mantenerla mínima)
 

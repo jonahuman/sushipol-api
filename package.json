@@ -10,10 +10,10 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
     "prisma:generate": "node --env-file=.env scripts/prisma.cjs generate",
-    "prisma:migrate":  "node --env-file=.env scripts/prisma.cjs migrate dev",
-    "prisma:push":     "node --env-file=.env scripts/prisma.cjs db push",
-    "db:seed":         "node --env-file=.env scripts/prisma.cjs db seed",
-    "db:check":        "node --env-file=.env scripts/db-check.cjs"
+    "prisma:migrate": "node --env-file=.env scripts/prisma.cjs migrate dev",
+    "prisma:push": "node --env-file=.env scripts/prisma.cjs db push",
+    "db:seed": "node --env-file=.env scripts/prisma.cjs db seed",
+    "db:check": "node --env-file=.env scripts/db-check.cjs"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
@@ -28,6 +28,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "compression": "^1.7.5",
+    "express": "^5.2.1",
     "helmet": "^8.0.0",
     "openai": "^6.0.0",
     "reflect-metadata": "^0.2.2",
