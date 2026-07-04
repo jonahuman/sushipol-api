@@ -137,16 +137,16 @@ async function main() {
   });
 
   // ---- Horario semanal ----
-  // Lun 17:00–00:00 · Mar CERRADO · Mié–Jue 17:00–00:00 · Vie–Sáb 17:00–01:00 (día sig.) · Dom 17:00–23:00
+  // Lun/Mié/Jue 12:00–23:30 · Mar CERRADO · Vie–Sáb 12:00–00:30 (día sig.) · Dom 17:00–23:30
   await prisma.schedule.createMany({
     data: [
-      { dayOfWeek: 0, openHour: 17.0, closeHour: 23.0, isClosed: false }, // Domingo 17:00–23:00
-      { dayOfWeek: 1, openHour: 17.0, closeHour: 24.0, isClosed: false }, // Lunes 17:00–00:00 (mar)
+      { dayOfWeek: 0, openHour: 17.0, closeHour: 23.5, isClosed: false }, // Domingo 17:00–23:30
+      { dayOfWeek: 1, openHour: 12.0, closeHour: 23.5, isClosed: false }, // Lunes 12:00–23:30
       { dayOfWeek: 2, openHour: null, closeHour: null, isClosed: true },  // Martes CERRADO
-      { dayOfWeek: 3, openHour: 17.0, closeHour: 24.0, isClosed: false }, // Miércoles 17:00–00:00 (jue)
-      { dayOfWeek: 4, openHour: 17.0, closeHour: 24.0, isClosed: false }, // Jueves 17:00–00:00 (vie)
-      { dayOfWeek: 5, openHour: 17.0, closeHour: 25.0, isClosed: false }, // Viernes 17:00–01:00 (sáb)
-      { dayOfWeek: 6, openHour: 17.0, closeHour: 25.0, isClosed: false }, // Sábado 17:00–01:00 (dom)
+      { dayOfWeek: 3, openHour: 12.0, closeHour: 23.5, isClosed: false }, // Miércoles 12:00–23:30
+      { dayOfWeek: 4, openHour: 12.0, closeHour: 23.5, isClosed: false }, // Jueves 12:00–23:30
+      { dayOfWeek: 5, openHour: 12.0, closeHour: 24.5, isClosed: false }, // Viernes 12:00–00:30 (sáb)
+      { dayOfWeek: 6, openHour: 12.0, closeHour: 24.5, isClosed: false }, // Sábado 12:00–00:30 (dom)
     ],
   });
 
